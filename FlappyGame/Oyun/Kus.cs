@@ -57,14 +57,19 @@ namespace FlappyGame.Oyun
             g.RotateTransform(aci);
 
             var govde = new RectangleF(-Boyut / 2f, -Boyut / 2f, Boyut, Boyut);
-            using (var firca = new LinearGradientBrush(govde, Color.FromArgb(255, 140, 60), Color.FromArgb(220, 60, 40), 90f))
+            // Gövde: pembe
+            using (var firca = new LinearGradientBrush(govde, Color.FromArgb(255, 120, 190), Color.FromArgb(225, 70, 150), 90f))
                 g.FillEllipse(firca, govde);
-            using (var kalem = new Pen(Color.FromArgb(120, 30, 20), 2))
+            using (var kalem = new Pen(Color.FromArgb(150, 30, 95), 2))
                 g.DrawEllipse(kalem, govde);
 
-            // Kanat
+            // Karın ve kanat: toz pembe
+            using var tozPembe = new SolidBrush(Color.FromArgb(255, 209, 220));
+            g.FillEllipse(tozPembe, -8, 2, 18, 12);
             float kanatY = DikeyHiz < 0 ? -10 : 0;
-            g.FillEllipse(Brushes.Moccasin, -14, kanatY, 16, 10);
+            g.FillEllipse(tozPembe, -14, kanatY, 16, 10);
+            using (var kanatKenar = new Pen(Color.FromArgb(200, 120, 150), 1))
+                g.DrawEllipse(kanatKenar, -14, kanatY, 16, 10);
 
             // Göz ve gaga
             g.FillEllipse(Brushes.White, 3, -11, 11, 11);

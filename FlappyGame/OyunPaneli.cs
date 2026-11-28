@@ -16,9 +16,19 @@ namespace FlappyGame
         public bool YeniRekor { get; set; }
 
         private float _zeminKaydirma;
+        private float _yildizKaydirma;
+
+        /// <summary>Uzay arka planındaki yıldızlar: konum, boyut ve parıldama fazı.</summary>
+        private readonly List<(float X, float Y, float Boyut, float Faz)> _yildizlar = new();
 
         public OyunPaneli()
         {
+            // Yıldızlar bir kez rastgele üretilir (sabit tohum: her açılışta aynı gökyüzü)
+            var rastgele = new Random(219);
+            for (int i = 0; i < 120; i++)
+                _yildizlar.Add((rastgele.Next(0, 1000), rastgele.Next(0, 1000), 1 + (float)rastgele.NextDouble() * 2.2f,
+                                (float)(rastgele.NextDouble() * Math.PI * 2)));
+
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer
                      | ControlStyles.Selectable, true);
@@ -42,6 +52,9 @@ namespace FlappyGame
             base.OnPaint(e);
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            if (Motor?.Durum == OyunDurumu.Oynaniyor)
+                _yildizKaydirma += Motor.Hiz * 0.15f; // yıldızlar engellerden yavaş kayar (derinlik hissi)
 
             ArkaPlanCiz(g);
             if (Motor == null)
@@ -73,15 +86,40 @@ namespace FlappyGame
 
         private void ArkaPlanCiz(Graphics g)
         {
-            using var gok = new LinearGradientBrush(ClientRectangle, Color.FromArgb(120, 190, 240), Color.FromArgb(220, 240, 255), 90f);
-            g.FillRectangle(gok, ClientRectangle);
+            if (Width <= 0 || Height <= 0)
+                return;
 
-            // Basit bulutlar
-            using var bulut = new SolidBrush(Color.FromArgb(200, Color.White));
-            g.FillEllipse(bulut, 40, 80, 90, 35);
-            g.FillEllipse(bulut, 80, 65, 70, 40);
-            g.FillEllipse(bulut, 290, 140, 110, 40);
-            g.FillEllipse(bulut, 330, 125, 70, 40);
+            // Uzay: koyu laciverden mora geçiş
+            using (var uzay = new LinearGradientBrush(ClientRectangle, Color.FromArgb(8, 6, 30), Color.FromArgb(45, 20, 75), 90f))
+                g.FillRectangle(uzay, ClientRectangle);
+
+            // Bulutsu (nebula): yarı saydam mor/pembe lekeler
+            using (var nebula1 = new SolidBrush(Color.FromArgb(35, 200, 80, 220)))
+                g.FillEllipse(nebula1, -60, Height * 0.35f, 300, 160);
+            using (var nebula2 = new SolidBrush(Color.FromArgb(28, 90, 120, 255)))
+                g.FillEllipse(nebula2, Width - 220, Height * 0.15f, 320, 180);
+
+            // Parıldayan ve yavaşça kayan yıldızlar
+            double zaman = Environment.TickCount64 / 400.0;
+            foreach (var (x, y, boyut, faz) in _yildizlar)
+            {
+                float sx = ((x - _yildizKaydirma * (boyut / 2)) % Width + Width) % Width;
+                float sy = y % Height;
+                int parlaklik = (int)(150 + 105 * Math.Sin(zaman + faz));
+                using var yildiz = new SolidBrush(Color.FromArgb(Math.Clamp(parlaklik, 60, 255), 255, 255, 240));
+                g.FillEllipse(yildiz, sx, sy, boyut, boyut);
+            }
+
+            // Halkalı gezegen
+            var gezegen = new RectangleF(Width - 150, 60, 90, 90);
+            using (var firca = new LinearGradientBrush(gezegen, Color.FromArgb(255, 170, 90), Color.FromArgb(170, 70, 120), 45f))
+                g.FillEllipse(firca, gezegen);
+            using (var halka = new Pen(Color.FromArgb(180, 255, 220, 180), 4))
+                g.DrawEllipse(halka, gezegen.X - 28, gezegen.Y + 34, gezegen.Width + 56, 22);
+
+            // Küçük uydu
+            using (var uydu = new SolidBrush(Color.FromArgb(200, 210, 210, 230)))
+                g.FillEllipse(uydu, 60, 140, 26, 26);
         }
 
         private void ZeminCiz(Graphics g, OyunMotoru motor)
@@ -89,16 +127,17 @@ namespace FlappyGame
             if (motor.Durum == OyunDurumu.Oynaniyor)
                 _zeminKaydirma = (_zeminKaydirma + motor.Hiz) % 40;
 
+            // Ay yüzeyi gibi gri-mor zemin
             var zemin = new Rectangle(0, motor.ZeminY, Width, Height - motor.ZeminY);
-            using (var firca = new SolidBrush(Color.FromArgb(205, 170, 110)))
+            using (var firca = new SolidBrush(Color.FromArgb(95, 85, 120)))
                 g.FillRectangle(firca, zemin);
-            using (var cim = new SolidBrush(Color.FromArgb(90, 170, 70)))
-                g.FillRectangle(cim, 0, motor.ZeminY, Width, 14);
+            using (var ust = new SolidBrush(Color.FromArgb(150, 140, 175)))
+                g.FillRectangle(ust, 0, motor.ZeminY, Width, 8);
 
-            // Kayan çizgiler hareket hissi verir
-            using var kalem = new Pen(Color.FromArgb(180, 140, 85), 3);
+            // Kayan kraterler hareket hissi verir
+            using var krater = new SolidBrush(Color.FromArgb(70, 62, 92));
             for (float x = -_zeminKaydirma; x < Width; x += 40)
-                g.DrawLine(kalem, x, motor.ZeminY + 24, x + 20, motor.ZeminY + 40);
+                g.FillEllipse(krater, x, motor.ZeminY + 22, 22, 9);
         }
 
         private void SkorCiz(Graphics g, int skor)
@@ -113,7 +152,8 @@ namespace FlappyGame
 
         private void MesajKutusuCiz(Graphics g, string baslik, string satir1, string? satir2)
         {
-            var kutu = new RectangleF(30, Height / 2f - 90, Width - 60, 150);
+            // Kutu kuşun başlangıç konumunun altında durur, böylece kuş görünür kalır
+            var kutu = new RectangleF(30, Height * 0.55f - 60, Width - 60, 150);
             using (var firca = new SolidBrush(Color.FromArgb(200, 20, 30, 50)))
                 g.FillRectangle(firca, kutu);
             using (var kalem = new Pen(Color.White, 2))

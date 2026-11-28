@@ -128,8 +128,14 @@ namespace FlappyGame.Oyun
                 .Where(e => e.X + Engel.Genislik > Kus.X)
                 .OrderBy(e => e.X)
                 .First();
-            float hedefY = siradaki.BoslukY + siradaki.BoslukYuksekligi * 0.65f;
-            if (Kus.Y + Kus.Boyut > hedefY && Kus.DikeyHiz > 0)
+            float boslukAlt = siradaki.BoslukY + siradaki.BoslukYuksekligi;
+            float hedefY = siradaki.BoslukY + siradaki.BoslukYuksekligi * 0.7f;
+            float tahminiAlt = Kus.Y + Kus.Boyut + Kus.DikeyHiz * 2;          // 2 kare sonraki alt kenar
+            float zirve = Kus.ZiplamaGucu * Kus.ZiplamaGucu / (2 * Zorluk.Yercekimi); // bir zıplamanın yükseltisi
+            bool sutunIcinde = siradaki.X < Kus.X + Kus.Boyut;
+            bool tavanaCarpar = sutunIcinde && Kus.Y - zirve < siradaki.BoslukY + 2;
+
+            if (tahminiAlt > hedefY && (Kus.DikeyHiz > 0 || tahminiAlt > boslukAlt - 10) && !tavanaCarpar)
                 Kus.Ziplat();
         }
 

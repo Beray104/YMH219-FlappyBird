@@ -4,6 +4,9 @@ Windows Forms ile geliştirilmiş, Flappy Bird benzeri bir masaüstü oyunu. Ku�
 yukarı zıplar, yer çekimiyle aşağı düşer; sağdan sola kayan sütunların arasındaki boşluklardan
 geçtikçe skor artar. Sütuna veya zemine çarpınca oyun biter (**Game Over**).
 
+Oyun **uzay temalıdır**: parıldayan yıldızlar, bulutsu, halkalı bir gezegen ve ay yüzeyi üzerinde
+**pembe / toz pembe** bir kuş uçar. Tüm görseller kodla (GDI+) çizilmiştir, dışarıdan resim kullanılmamıştır.
+
 > YMH 219 — Nesne Tabanlı Programlama · Ek Uygulama Ödevi
 
 **Öğrenci:** Beray Akar — **Öğrenci No:** 250541019
@@ -43,6 +46,8 @@ dotnet run --project FlappyGame
 
 ## Temel Özellikler
 
+- **Uzay teması:** parıldayan ve engellerden yavaş kayan yıldızlar (derinlik hissi), bulutsu, gezegen, kraterli ay yüzeyi
+- **Pembe kuş:** pembe gövde, toz pembe karın ve kanat; zıplarken kanat çırpar
 - Yer çekimi ve zıplama fiziği (kuş hızına göre hafifçe döner)
 - **3 engel** sağdan sola hareket eder; ekran dışına çıkan engel en sağdakinin arkasına rastgele
   boşluk yüksekliğiyle **yeniden konumlandırılır**
