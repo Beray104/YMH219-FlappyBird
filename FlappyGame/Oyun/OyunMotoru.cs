@@ -89,6 +89,9 @@ namespace FlappyGame.Oyun
             if (Durum != OyunDurumu.Oynaniyor)
                 return;
 
+            if (OtomatikPilot)
+                OtomatikPilotUygula();
+
             Kus.Guncelle(Zorluk.Yercekimi);
 
             float hiz = Hiz;
@@ -114,6 +117,20 @@ namespace FlappyGame.Oyun
                 Durum = OyunDurumu.Bitti;
                 OyunBitti?.Invoke(this, EventArgs.Empty);
             }
+        }
+
+        /// <summary>Demo modu: kuş sıradaki engelin boşluğunun altına düşerse otomatik zıplar.</summary>
+        public bool OtomatikPilot { get; set; }
+
+        private void OtomatikPilotUygula()
+        {
+            var siradaki = _engeller
+                .Where(e => e.X + Engel.Genislik > Kus.X)
+                .OrderBy(e => e.X)
+                .First();
+            float hedefY = siradaki.BoslukY + siradaki.BoslukYuksekligi * 0.65f;
+            if (Kus.Y + Kus.Boyut > hedefY && Kus.DikeyHiz > 0)
+                Kus.Ziplat();
         }
 
         private bool CarpismaVar()
